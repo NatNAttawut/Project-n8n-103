@@ -1,0 +1,599 @@
+{
+  "name": "Read Slip 103",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "05da1e3e-1d3a-4c94-bbb0-9055aa1447ce",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        -12
+      ],
+      "id": "16553110-2667-47a9-9cad-c7047f200714",
+      "name": "Webhook",
+      "webhookId": "05da1e3e-1d3a-4c94-bbb0-9055aa1447ce"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2cc20576-f5d0-47cb-8d37-6bb1fd30e803",
+              "leftValue": "={{ $json.body.events[0].message.type }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        -12
+      ],
+      "id": "c8aaaff9-2ff5-4fc9-9095-f29939e9fed3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://api-data.line.me/v2/bot/message/{{ $json.body.events[0].message.id }}/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        352,
+        -160
+      ],
+      "id": "2641d334-f6de-4dcb-aa5c-1a3c68c9fda7",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dTbHbJ4ti9CyVB0E",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "ช่วยอ่านสลิปโอนเงินนี้ และดึงข้อมูลออกมาในรูปแบบ JSON เท่านั้น ห้ามมีข้อความอื่น โดยมีหัวข้อดังนี้: sender_name (ชื่อผู้โอน), receiver_name (ชื่อผู้รับ), amount (จำนวนเงินตัวเลขเท่านั้น), date (วันที่โอน), time (เวลาที่โอน), bank (ธนาคาร), reference_number (เลขที่อ้างอิง)",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        696,
+        -160
+      ],
+      "id": "2a630ff0-089b-4f9a-a32f-a39c96fdbcb3",
+      "name": "Analyze an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "R4JPZjIuHPEd8aP6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ดึงข้อมูลจากก้อนแรกที่ส่งเข้ามา\nconst item = items[0];\n\n// เข้าไปหยิบ text จากโครงสร้าง Gemini\nconst rawText = item.json.content.parts[0].text;\n\n// ลบเครื่องหมาย ```json และ ``` ออกเพื่อให้เหลือแค่ { ... }\nconst cleanJson = rawText.replace(/```json|```/g, \"\").trim();\n\n// แปลงเป็น Object เพื่อให้ Google Sheets ใช้งานได้\nreturn JSON.parse(cleanJson);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -160
+      ],
+      "id": "ec6a472e-8c77-49b8-8105-3f1457d5c851",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY",
+          "mode": "list",
+          "cachedResultName": "Money_Slip",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "ชีต1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ชื่อผู้โอน (Sender Name)": "={{ $json.sender_name }}",
+            "ชื่อผู้รับ (Receiver Name)": "={{ $json.receiver_name }}",
+            "จำนวนเงิน (Amount)": "={{ $json.amount }}",
+            "วันที่โอน (Date)": "={{ $json.date }}",
+            "เวลาที่โอน (Time)": "={{ $json.time }}",
+            "ธนาคาร (Bank)": "={{ $json.bank }}",
+            "เลขที่อ้างอิง (Reference Number)": "={{ $json.reference_number }}",
+            "Line User ID": "={{ $('Webhook').item.json.body.events[0].source.userId }}",
+            "วันที่บันทึก": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "วันที่โอน (Date)",
+              "displayName": "วันที่โอน (Date)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "เวลาที่โอน (Time)",
+              "displayName": "เวลาที่โอน (Time)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ชื่อผู้โอน (Sender Name)",
+              "displayName": "ชื่อผู้โอน (Sender Name)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "จำนวนเงิน (Amount)",
+              "displayName": "จำนวนเงิน (Amount)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ธนาคาร (Bank)",
+              "displayName": "ธนาคาร (Bank)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "เลขที่อ้างอิง (Reference Number)",
+              "displayName": "เลขที่อ้างอิง (Reference Number)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Line User ID",
+              "displayName": "Line User ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "วันที่บันทึก",
+              "displayName": "วันที่บันทึก",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ชื่อผู้รับ (Receiver Name)",
+              "displayName": "ชื่อผู้รับ (Receiver Name)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        -160
+      ],
+      "id": "ceb87dfc-e393-4068-a293-ee11c21e37dd",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DXdUVoBfLUxnR1IU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/push",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $json['Line User ID'] }}\",\n  \"messages\": [\n    {\n      \"type\": \"text\",\n      \"text\": \"🔍 พบข้อมูลการโอนเรียบร้อยครับ!\\n\\n👤 ชื่อผู้โอน: {{ $json['ชื่อผู้โอน (Sender Name)'] }}\\n💰 ยอดเงิน: {{ $json['จำนวนเงิน (Amount)'] }} บาท\\n🏦 ธนาคาร: {{ $json['ธนาคาร (Bank)'] }}\\n🆔 เลขที่อ้างอิง: {{ $json['เลขที่อ้างอิง (Reference Number)'] }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -96,
+        688
+      ],
+      "id": "0e1813b6-b2e0-4e58-b3c6-e8baeae5c73f",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "auJl1JnmNICq4aEH",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY",
+          "mode": "list",
+          "cachedResultName": "Money_Slip",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "ชีต1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ชื่อผู้โอน (Sender Name)",
+              "lookupValue": "={{ $json.body.events[0].message.text }}"
+            },
+            {
+              "lookupColumn": "ธนาคาร (Bank)",
+              "lookupValue": "={{ $json.body.events[0].message.text }}"
+            },
+            {
+              "lookupColumn": "เลขที่อ้างอิง (Reference Number)",
+              "lookupValue": "={{ $json.body.events[0].message.text }}"
+            }
+          ]
+        },
+        "combineFilters": "OR",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -96,
+        464
+      ],
+      "id": "92a4c467-761b-4dbd-aeac-b4573ec97bcd",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DXdUVoBfLUxnR1IU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.events[0].message.text }}",
+        "options": {
+          "systemMessage": "ให้คุณช่วยค้นหาข้อมูลที่ผู้ใช้ป้อนมา โดยให้แสดงข้อมูลที่ร้องขอ โดยให้แสดงข้อมูลดังนี้\n🔍 พบข้อมูลการโอนเรียบร้อยครับ!\n\n👤 ชื่อผู้โอน: \n💰 ยอดเงิน: \n🏦 ธนาคาร: \n🆔 เลขที่อ้างอิง: "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        632,
+        136
+      ],
+      "id": "6eda387b-4484-4685-a874-f29b966dbe4a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY",
+          "mode": "list",
+          "cachedResultName": "Money_Slip",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "ชีต1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YZ-Xh5FFi-9Md8r9fNRGq8c0KbLsxjCUglZJsOr6YpY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        360
+      ],
+      "id": "ba756615-d42c-471b-ab92-fa0ec652b6d6",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DXdUVoBfLUxnR1IU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.events[0].message.text }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        360
+      ],
+      "id": "c4a0dc6d-807d-4709-8fd2-21ce90363566",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer c7jGT72sZxCWvq7fkXoSHgPFBl9IXTcx0mLgfcxJq5xeynusU9H+ArKEIljDlNIOsRseiRQcThflfv+yKw0BR40E+VnBhgw1XeAI8N27T2IiLPVKErYY/S/KgrdZC2wBaS0RipkGC2vOc91CEkhV2QdB04t89/1O/w1cDnyilFU="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"replyToken\": \"{{ $('Webhook').item.json.body.events[0].replyToken }}\",\n  \"messages\": [\n    {\n      \"type\": \"text\",\n      \"text\": {{ $json.output.toJsonString() }}\n    }\n  ]\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        136
+      ],
+      "id": "c55b7b63-31c6-4ffb-a00b-2a61b9ac36c9",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        352,
+        136
+      ],
+      "id": "267429c3-bf4c-4555-af2b-a196b8e7c689",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "model": "stepfun/step-3.5-flash:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        496,
+        352
+      ],
+      "id": "d2aabf14-7e82-41f1-bd97-6eb207a04ef6",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "5qaxxJ0AJ3A2HH21",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3b73694d-9ace-47d8-b147-c18689662b48",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "935bd3c1e555841abdae0c3a7c8b54520f2b063715dd853cc53fdde709ffa72c"
+  },
+  "id": "lvtDmKZa3wbY52D_8bX0J",
+  "tags": []
+}
